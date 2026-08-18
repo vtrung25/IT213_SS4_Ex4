@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
@@ -44,6 +45,11 @@ public class DemoApplication {
 				return Flux.fromIterable(tokens)
 						.delayElements(Duration.ofMillis(50))
 						.map(token -> new ChatResponse(List.of(new Generation(token))));
+			}
+
+			@Override
+			public ChatOptions getDefaultOptions() {
+				return null;
 			}
 		};
 	}

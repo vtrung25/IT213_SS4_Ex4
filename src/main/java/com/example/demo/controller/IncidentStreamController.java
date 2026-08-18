@@ -4,8 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.options.ChatOptions;
-import org.springframework.ai.chat.options.PortableChatOptions;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.ollama.api.OllamaOptions;
@@ -69,7 +68,7 @@ public class IncidentStreamController {
                             .data(content != null ? content : "")
                             .build();
                 })
-                .doOnStart(subscription -> log.info("SSE Stream started for rawMessage analysis."))
+                .doFirst(() -> log.info("SSE Stream started for rawMessage analysis."))
                 .doOnComplete(() -> log.info("SSE Stream completed successfully."))
                 .onErrorResume(ex -> {
                     log.error("Error occurred during SSE streaming: {}", ex.getMessage());
@@ -87,21 +86,20 @@ public class IncidentStreamController {
         // If OpenAiChatModel is active
         if (className.contains("OpenAiChatModel")) {
             return OpenAiChatOptions.builder()
-                    .withTemperature(temp)
+                    .withTemperature(temp.floatValue())
                     .withMaxTokens(maxTokens)
                     .build();
         }
         // If OllamaChatModel is active
         if (className.contains("OllamaChatModel")) {
-            return OllamaOptions.builder()
-                    .withTemperature(temp.floatValue()) // Ollama uses Float for temperature
-                    .withNumPredict(maxTokens) // Ollama uses numPredict for maxTokens
-                    .build();
+            return OllamaOptions.create()
+                    .withTemperature(temp.floatValue())
+                    .withNumPredict(maxTokens);
         }
 
-        // Fallback to portable options
-        return PortableChatOptions.builder()
-                .withTemperature(temp)
+        // Fallback to OpenAiChatOptions
+        return OpenAiChatOptions.builder()
+                .withTemperature(temp.floatValue())
                 .withMaxTokens(maxTokens)
                 .build();
     }
